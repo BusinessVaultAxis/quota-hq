@@ -1,7 +1,7 @@
 // Runs the Quota HQ page against the Quota server instead of claude.ai.
 (function(){
   const subs={},state={data:null};let timer=null;
-  const api=async(method,url,body)=>{const r=await fetch(url,{method,credentials:"same-origin",headers:body!==undefined?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
+  const api=async(method,url,body)=>{const r=await fetch(url,{method,credentials:"same-origin",headers:method!=="GET"?{"Content-Type":"application/json"}:{},body:body!==undefined?JSON.stringify(body):undefined});
     if(r.status===401){location.href="/login";throw new Error("signed out")}const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||"Request failed");e.code=r.status;throw e}return j};
   const snap=c=>({docs:((state.data&&state.data[c])||[]).map(d=>({id:d.id,data:()=>{const o=Object.assign({},d);delete o.id;return o}}))});
   const emit=()=>{for(const c in subs)subs[c].forEach(cb=>{try{cb(snap(c))}catch(e){console.error(e)}})};
