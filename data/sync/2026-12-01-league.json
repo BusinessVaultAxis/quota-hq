@@ -1,0 +1,6 @@
+[
+ {"col":"sales","id":"NC1100277498","patch":{"status":"done","installDate":"2026-11-25"}},
+ {"col":"sales","id":"NC1100272183","patch":{"status":"done","installDate":"2026-11-24"}},
+ {"col":"sales","id":"NC1100267297","patch":{"status":"cancelled","notes":"Cancelled in The League Nov 24"}},
+ {"col":"sales","id":"NC1100264035","patch":{"status":"cancelled","notes":"Cancelled in The League Nov 23"}}
+]
