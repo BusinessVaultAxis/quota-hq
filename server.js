@@ -101,7 +101,7 @@ async function dataFor(u) {
   if (u.role === "manager") return Object.assign(D, { _repGoals: null, _me: { id: "u" + u.id, email: u.email, role: "manager", prefs: {} } });
 
   // rep: only what a rep should see
-  const me = u.rep_id, sales = hydrate(D).filter(s => s.status !== "review"), now = new Date(), ms = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const me = u.rep_id, sales = hydrate(D).filter(s => s.status !== "review" && s.status !== "closed"), now = new Date(), ms = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const kids = {}; D.reps.forEach(r => { (kids[r.managerId] = kids[r.managerId] || []).push(r.id) });
   const down = new Set(); (function walk(id) { (kids[id] || []).forEach(k => { if (!down.has(k)) { down.add(k); walk(k) } }) })(me);
   const teamMonthRev = sales.filter(s => s.status === "done" && (s.installDate || s.date || "").startsWith(ms)).reduce((a, s) => a + s.revenue * qty(s), 0);
