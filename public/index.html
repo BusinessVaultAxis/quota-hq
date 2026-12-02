@@ -414,7 +414,7 @@ th[aria-sort="ascending"]::after{content:" ▴"}th[aria-sort="descending"]::afte
 
 <script>
 (function(){
-const ALLTABS=[["dash","Dashboard"],["mine","My view"],["goals","Goals"],["sales","Sales"],["team","Reps"],["payout","Payouts"],["comm","Commissions"],["exp","Expenses"],["inc","Incentives"],["pay","Pay plans"],["areas","Areas"],["partners","Partners"]];let TABS=ALLTABS;
+const ALLTABS=[["dash","Dashboard"],["mine","My view"],["goals","Goals"],["sales","Sales"],["team","Reps"],["payout","Payouts"],["comm","Commissions"],["exp","Expenses"],["inc","Incentives"],["pay","Pay plans"],["areas","Areas"],["partners","Partners"]];let TABS=ALLTABS;const MGR_TABS=["dash","sales","team","payout","exp","areas"];
 const NAVG={dash:"Overview",sales:"Team",payout:"Money",pay:"Setup"};
 let previewRep=null;const RV=()=>repMode||previewRep;
 const repTabs=id=>[["r_home","Home"],["r_pay","Pay"],["r_pipe","Pipeline"],["r_goals","Goals"],["r_board","Team"]];
@@ -501,7 +501,7 @@ function openMore(){closeMore();const L=TABS.filter(t=>!MPRI.includes(t[0]));doc
 function closeMore(){document.querySelectorAll(".more-bg,.more-sheet").forEach(x=>x.remove())}
 function render(){const sy=window.scrollY,stab=tab;try{renderInner()}finally{if(tab===stab&&Math.abs(window.scrollY-sy)>2)window.scrollTo(0,sy)}}
 function renderInner(){const ae=document.activeElement,aid=ae&&ae.id&&$("#view").contains(ae)?ae.id:null;let pos=null;try{pos=ae.selectionStart}catch(e){}
-  if(isMgr()){TABS=ALLTABS.filter(t=>t[0]!=="mine");if(!window.__mgrInit){window.__mgrInit=1;tab="payout"}if(tab==="mine"||tab.startsWith("r_"))tab="payout"}
+  if(isMgr()){TABS=ALLTABS.filter(t=>MGR_TABS.includes(t[0]));if(!window.__mgrInit){window.__mgrInit=1;tab="dash"}if(!MGR_TABS.includes(tab))tab="dash"}
   if(!canEdit&&!isMgr()){const r=D.reps.find(x=>(myUid&&x.userId===myUid)||(myEmail&&x.email&&x.email.trim().toLowerCase()===myEmail));repMode=r?r.id:null;ST.m.id=repMode;
     document.body.classList.add("repv");if(repMode){TABS=repTabs(repMode);if(!TABS.some(x=>x[0]===tab))tab="r_home"}if(!repMode){renderTabs();$("#vt").textContent="Link your login";$("#sideFoot").innerHTML="";$("#view").innerHTML=linkHtml();return}}
   if(canEdit){if(previewRep&&rep(previewRep)){TABS=repTabs(previewRep);if(!TABS.some(x=>x[0]===tab))tab="r_home";ST.m.id=previewRep;document.body.classList.add("repv")}else{previewRep=null;TABS=ALLTABS;if(tab.startsWith("r_"))tab="mine";document.body.classList.remove("repv")}}
@@ -510,7 +510,8 @@ function renderInner(){const ae=document.activeElement,aid=ae&&ae.id&&$("#view")
   {const mm=RV()?rep(RV()):me(),nm=isMgr()?(myEmail||"Manager"):(mm&&mm.name)||"Quota";$("#acctAv").textContent=isMgr()?"M":initials(nm);$("#acctWho").innerHTML=`<b>${esc(nm)}</b><span>${isMgr()?"Manager":RV()?(previewRep?"Previewing rep portal":"Rep"):"Admin"}</span>`;$("#acctOut").hidden=!window.QHQ;applyTheme(THEME)}
   renderTabs();const R=range();$("#vt").textContent=(TABS.find(t=>t[0]===tab)||[])[1]||"";
   const m=RV()?rep(RV()):me();$("#sideFoot").innerHTML=isMgr()?`<b>${esc(myEmail||"Manager")}</b>Manager · review &amp; expenses`:m?`<b>${esc(m.name)}</b>${esc(m.role||"")}${RV()?"":" · "+D.reps.length+" on team"}`:`<b>Set up</b>Add yourself under Reps`;
-  ({r_home:vMine,r_pay:vMine,r_pipe:vMine,r_board:vMine,r_goals:vMine,r_team:vMine,dash:vDash,sales:vSales,team:vTeam,comm:vComm,payout:vPayouts,goals:vGoals,mine:vMine,pay:vPay,exp:vExp,inc:vInc,areas:vAreas,partners:vPartners})[tab](R);
+  ({r_home:vMine,r_pay:vMine,r_pipe:vMine,r_board:vMine,r_goals:vMine,r_team:vMine,dash:isMgr()?vMgrDash:vDash,sales:vSales,team:vTeam,comm:vComm,payout:vPayouts,goals:vGoals,mine:vMine,pay:vPay,exp:vExp,inc:vInc,areas:vAreas,partners:vPartners})[tab](R);
+  if(isMgr())mgrScrub();if(canEdit&&(tab==="dash"||tab==="sales"||tab==="exp")){const q=reviewQueueHtml();if(q){const v=$("#view"),b=v.querySelector(".ro");(b||v.firstChild)?(b?b.insertAdjacentHTML("afterend",q):v.insertAdjacentHTML("afterbegin",q)):0}}
   if(aid){const el=document.getElementById(aid);if(el){el.focus({preventScroll:true});try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}}
   if(tab==="r_home"){const id=RV();const h=id&&myAreasHtml(id);const g=$("#view .glance");if(h&&g)g.insertAdjacentHTML("afterend",h)}
   if(tab==="team"&&canEdit&&CLAIMS.length)$("#view").insertAdjacentHTML("afterbegin",claimsHtml());
@@ -545,7 +546,7 @@ function loginsHtml(){const U=window.QHQ.users||[],byRep={};U.forEach(u=>{if(u.r
   ${LINKS._mgr?`<div class="todo" style="margin-top:10px"><b>Send this to your manager. It works once and expires in 7 days.</b><span style="display:flex;gap:8px;flex-wrap:wrap"><input readonly value="${esc(LINKS._mgr)}" style="flex:1;min-width:220px" aria-label="Manager invite link"><button class="btn btn-lime btn-sm" type="button" data-copy="${esc(LINKS._mgr)}">Copy</button></span></div>`:""}`:""}</div>`}
 function claimsHtml(){return`<div class="panel" style="border:2px solid var(--lime)"><div class="ph"><h3>Login requests</h3><span class="sub" style="margin:0">${CLAIMS.length} waiting</span></div>
   ${CLAIMS.map(c=>`<div class="toolbar" style="margin-bottom:8px"><span><b>${esc(c.who||"Someone")}</b> says they are <b>${esc(repName(c.repId))}</b>${c.email?` · ${esc(c.email)}`:""}</span><span style="margin-left:auto"></span><button class="btn btn-lime btn-sm" type="button" data-approve="${esc(c.id)}">Approve</button><button class="btn btn-out btn-sm" type="button" data-deny="${esc(c.id)}">Dismiss</button></div>`).join("")}</div>`}
-const roBanner=()=>canEdit?"":isMgr()?`<div class="ro">Manager access: you can see everything, add expenses and mark payouts reviewed. Sales, reps and pay are changed by Aidan.</div>`:`<div class="ro">You have view access. Ask the owner for edit access to log sales.</div>`;
+const roBanner=()=>canEdit?"":isMgr()?`<div class="ro">Manager access: team sales and installs, Aidan's payouts and expenses. You can add expenses, submit missing sales and mark payouts reviewed. Aidan approves what you add.</div>`:`<div class="ro">You have view access. Ask the owner for edit access to log sales.</div>`;
 const statusPill=s=>s.status==="done"?`<span class="pill p-done">${s.type==="phone"?"Activated":"Installed"}</span>`:s.status==="cancelled"?`<span class="pill p-cx">Cancelled</span>`:`<span class="pill p-pend">Pending</span>`;
 const kpi=(l,v,s,cls)=>`<div class="kpi ${cls||""}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s||"&nbsp;"}</div></div>`;
 const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
@@ -745,12 +746,12 @@ function vPay(){
 }
 
 function vExp(R){
-  const l=D.expenses.filter(e=>inR(e.date,R)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-  const by={};l.forEach(e=>{by[e.category]=(by[e.category]||0)+num(e.amount)});const tot=l.reduce((a,e)=>a+num(e.amount),0);
+  const l=(D.expAll||D.expenses).filter(e=>inR(e.date,R)).sort((a,b)=>(b.date||"").localeCompare(a.date||"")),ok=e=>!e.approval||e.approval==="approved";
+  const by={};l.filter(ok).forEach(e=>{by[e.category]=(by[e.category]||0)+num(e.amount)});const tot=l.filter(ok).reduce((a,e)=>a+num(e.amount),0);
   const ks=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ks.map(k=>k[1]));
-  $("#view").innerHTML=roBanner()+`<div class="sec-h"><div><h2>Expenses</h2><p class="sub">${money(tot)} this period · comes out of Quota's net</p></div><button class="btn btn-ink" data-add="expenses">+ Add expense</button></div>
+  $("#view").innerHTML=roBanner()+`<div class="sec-h"><div><h2>Expenses</h2><p class="sub">${money(tot)} approved this period · ${isMgr()?"comes off Aidan's payout once he approves it":"comes out of Quota's net"}</p></div><button class="btn btn-ink" data-add="expenses">+ Add expense</button></div>
   <div class="grid g2"><div class="card"><h3>By category</h3>${ks.length?`<div class="bars">${ks.map(([k,v])=>`<div class="bar-row"><span><b>${esc(k)}</b></span><span>${money(v)}</span><div class="track"><div class="fill ph" style="width:${Math.max(3,v/mx*100)}%"></div></div></div>`).join("")}</div>`:`<div class="empty"><b>No expenses this period</b>Travel, flights, rentals and housing for the crew go here.</div>`}</div>
-  <div class="card"><h3>Entries</h3>${l.length?`<div class="tbl"><table><thead><tr><th>Date</th><th>Category</th><th>What it was</th><th>For</th><th>Payout</th><th>Added by</th><th class="num">Amount</th></tr></thead><tbody>${l.map(e=>`<tr class="click" data-edit="expenses" data-id="${e.id}"><td>${fmtD(e.date)}</td><td><span class="pill p-tag">${esc(e.category)}</span></td><td>${esc(e.note)||"—"}</td><td>${e.repId?esc(repName(e.repId)):esc(e.market)||"Whole org"}</td><td>${fmtD(expDay(e))}</td><td>${e.by?esc(String(e.by).split("@")[0]):"Aidan"}</td><td class="num">${money(num(e.amount))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Nothing logged.</div>`}</div></div>`;
+  <div class="card"><h3>Entries</h3>${l.length?`<div class="tbl"><table><thead><tr><th>Date</th><th>Category</th><th>What it was</th><th>For</th><th>Payout</th><th>Added by</th><th class="num">Amount</th></tr></thead><tbody>${l.map(e=>`<tr class="click" data-edit="expenses" data-id="${e.id}"><td>${fmtD(e.date)}</td><td><span class="pill p-tag">${esc(e.category)}</span></td><td>${esc(e.note)||"—"}</td><td>${e.repId?esc(repName(e.repId)):esc(e.market)||"Whole org"}</td><td>${fmtD(expDay(e))}</td><td>${e.by?esc(String(e.by).split("@")[0]):"Aidan"}${e.approval==="submitted"?' <span class="pill p-pend">Waiting</span>':e.approval==="rejected"?' <span class="pill p-cx">Rejected</span>':""}</td><td class="num">${money(num(e.amount))}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Nothing logged.</div>`}</div></div>`;
 }
 
 /* ---------- partners, teams, areas ---------- */
@@ -822,6 +823,37 @@ function vPartners(){const P=D.partners||[],C=D.crews||[],t=today();
 function myAreasHtml(id){const l=(D.territories||[]).filter(t=>liveA(t)&&areaReps(t).includes(id));if(!l.length)return"";
   return`<div class="card ar-mine" style="margin-bottom:12px"><small>Your area</small>${l.map(t=>`<b>${esc(t.city)}</b><span>${esc(t.isp)} · ${t.start?fmtD(t.start):""}${t.end?" to "+fmtD(t.end):""}${t.aNote?" · "+esc(t.aNote):""}</span>`).join("")}</div>`}
 
+function mgrScrub(){const v=$("#view");if(!v)return;
+  const re=/^(rep pay|commission|overrides|total pay|your pay|your override|your sales|rep payout|pending value|scale|pay scale|owes|ow)$/i;
+  v.querySelectorAll("table").forEach(t=>{const hs=[...t.querySelectorAll("thead th")],kill=hs.map((h,i)=>re.test(h.textContent.trim().replace(/[▾▴]/g,"").trim())?i:-1).filter(i=>i>=0);if(!kill.length)return;
+    t.querySelectorAll("tfoot").forEach(f=>f.remove());t.querySelectorAll("tr").forEach(tr=>{const c=[...tr.children];if(c.length!==hs.length)return;kill.slice().reverse().forEach(i=>c[i]&&c[i].remove())})});
+  v.querySelectorAll("th").forEach(h=>{if(/value at your scale/i.test(h.textContent))h.textContent="Value";if(/^quota total$/i.test(h.textContent.trim()))h.textContent="League payout"});
+  v.querySelectorAll("[data-add='sales'],[data-add='reps'],[data-logtoggle],.bulk").forEach(b=>b.remove());
+  v.querySelectorAll(".pill.p-you").forEach(x=>{if(x.textContent.trim()==="You")x.textContent="Owner"});
+  v.querySelectorAll(".sub,.d,small").forEach(x=>{if(x.children.length)return;x.textContent=x.textContent.replace(" · team values at your pay scale"," · at League rates").replace("at your scale","at League rates")})}
+function reviewQueueHtml(){const S=D.reviewQ||[],E=(D.expAll||[]).filter(e=>e.approval==="submitted");if(!S.length&&!E.length)return"";
+  const st={pending:"Pending",done:"Installed",cancelled:"Cancelled"};
+  return`<div class="card rq" style="border-left:4px solid var(--lime);margin-bottom:16px"><h3 style="margin:0 0 4px">Waiting on you · ${S.length+E.length}</h3><p class="sub" style="margin:0 0 10px">Your manager added these. Nothing counts toward pay or net until you approve it.</p><div class="st-list">
+   ${S.map(s=>`<div class="st-row"><div><b>Missing sale · ${esc(s.customer)}</b><span>${esc(repName(s.repId))} · ${esc(s.provider)} ${esc(s.product)} · #${esc(s.orderNo||s.id)} · sold ${fmtD(s.date)} · ${st[s.reqStatus]||"Pending"}${s.installDate?" "+fmtD(s.installDate):""}${s.notes?" · “"+esc(s.notes)+"”":""} · from ${esc(String(s.by||"").split("@")[0])}</span></div><span style="display:flex;gap:6px"><button class="btn btn-lime btn-sm" type="button" data-rq="ok" data-rc="sales" data-id="${s.id}">Approve</button><button class="btn btn-out btn-sm" type="button" data-rq="no" data-rc="sales" data-id="${s.id}">Reject</button></span></div>`).join("")}
+   ${E.map(e=>`<div class="st-row"><div><b>Expense · ${money(num(e.amount))} ${esc(e.category)}</b><span>${esc(e.note)} · ${fmtD(e.date)} · comes off Fri ${fmtD(expDay(e))} · from ${esc(String(e.by||"").split("@")[0])}</span></div><span style="display:flex;gap:6px"><button class="btn btn-lime btn-sm" type="button" data-rq="ok" data-rc="expenses" data-id="${e.id}">Approve</button><button class="btn btn-out btn-sm" type="button" data-rq="no" data-rc="expenses" data-id="${e.id}">Reject</button></span></div>`).join("")}</div></div>`}
+async function rqAct(ok,col,id){try{
+  if(col==="expenses")await db.collection("expenses").doc(id).update({approval:ok?"approved":"rejected",approvedAt:new Date().toISOString()});
+  else{const s=(D.reviewQ||[]).find(x=>x.id===id);if(!s)return;if(!ok){await db.collection("sales").doc(id).delete();toast("Rejected");return}
+    const o={customer:s.customer,repId:s.repId,provider:s.provider,product:s.product,type:"fiber",qty:1,date:s.date,status:s.reqStatus||"pending",orderNo:s.orderNo,addedBy:s.by,notes:[s.notes,"Added by "+String(s.by||"manager").split("@")[0]].filter(Boolean).join(" · ")};
+    if(s.dueDate)o.dueDate=s.dueDate;if(o.status==="done")o.installDate=s.installDate||s.dueDate||s.date;
+    await db.collection("sales").doc(id).set(o)}
+  toast(ok?"Approved":"Rejected")}catch(e){toast(errMsg(e))}}
+function vMgrDash(R){const T=totals(R),a=T.all,rate=x=>x.inst+x.cx?Math.round(x.inst/(x.inst+x.cx)*100)+"%":"—",me_=(window.QHQ.me||{}).email,tw=today();
+  const mine=(D.reviewQ||[]).filter(s=>s.by===me_),myExp=(D.expAll||[]).filter(e=>e.by===me_&&e.approval&&e.approval!=="approved");
+  const rows=D.reps.map(r=>({r,s:T.m[r.id]})).filter(x=>x.s.sold||x.s.inst||x.s.pend).sort((x,y)=>y.s.inst-x.s.inst||y.s.sold-x.s.sold);
+  const pend=D.sales.filter(s=>s.status==="pending"),late=pend.filter(s=>(s.dueDate&&s.dueDate<tw)||(!s.dueDate&&s.date&&addD(s.date,14)<tw)).sort((x,y)=>(x.dueDate||x.date).localeCompare(y.dueDate||y.date));
+  const pr=payRows(),nx=[...new Set(pr.map(x=>x.wk))].filter(w=>w>tw).sort()[0],nxv=nx?pr.filter(x=>x.wk===nx).reduce((t,x)=>t+x.val,0):0,nxe=nx?D.expenses.filter(e=>expDay(e)===nx).reduce((t,e)=>t+num(e.amount),0):0,rv=nx&&(D.reviews||[]).find(x=>x.id===nx);
+  $("#view").innerHTML=roBanner()+`<div class="sec-h"><div><h2>Team overview</h2><p class="sub">Sales and installs for the period you pick. Aidan's next payout and anything waiting on him.</p></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-out" data-add="expenses">+ Add expense</button><button class="btn btn-ink" type="button" data-msale="1">+ Add missing sale</button></span></div>
+  ${mine.length||myExp.length?`<div class="card" style="border-left:4px solid var(--lime);margin-bottom:16px"><h3 style="margin:0 0 8px">You added · waiting on Aidan</h3><div class="st-list">${mine.map(s=>`<div class="st-row click" data-edit="sales" data-id="${s.id}"><div><b>${esc(s.customer)}</b><span>${esc(repName(s.repId))} · ${esc(s.provider)} ${esc(s.product)} · #${esc(s.orderNo||s.id)}</span></div><span class="pill p-pend">Waiting</span></div>`).join("")}${myExp.map(e=>`<div class="st-row click" data-edit="expenses" data-id="${e.id}"><div><b>${money(num(e.amount))} ${esc(e.category)}</b><span>${esc(e.note)}</span></div><span class="pill ${e.approval==="rejected"?"p-cx":"p-pend"}">${e.approval==="rejected"?"Rejected":"Waiting"}</span></div>`).join("")}</div></div>`:""}
+  <div class="kpis" style="margin-bottom:16px">${kpi("Sales written",a.sold)}${kpi("Installs",a.inst)}${kpi("Pending installs",pend.length,"any date")}${kpi("Install rate",rate(a),"installed vs cancelled")}</div>
+  <div class="grid g2"><div class="card"><h3>Next payout</h3>${nx?`<div class="ar-ladder" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><small>Fri ${fmtD(nx)}</small><b>${money(nxv-nxe)}</b><span>${pr.filter(x=>x.wk===nx).length} installs${nxe?" · −"+money(nxe)+" expenses":""}</span></div><div><small>Review</small><b style="font-size:18px">${rv?(rv.status==="flagged"?"Flagged":"Reviewed ✓"):"Not reviewed"}</b><span><button class="btn btn-out btn-sm" type="button" data-tab="payout" style="margin-top:6px">Open payouts</button></span></div></div>`:`<p class="sub" style="margin:0">Nothing scheduled yet.</p>`}</div>
+   <div class="card"><h3>Installs to follow up · ${late.length}</h3>${late.length?`<div class="st-list">${late.slice(0,6).map(s=>`<div class="st-row"><div><b>${esc(s.customer)||esc(s.product)}</b><span>${esc(repName(s.repId))} · ${esc(s.provider)} ${esc(s.product)} · ${s.dueDate?"install was due "+fmtD(s.dueDate):"sold "+fmtD(s.date)}</span></div></div>`).join("")}</div>`:`<p class="sub" style="margin:0">Every pending install is on schedule.</p>`}</div></div>
+  <div class="card" style="margin-top:16px"><h3>Leaderboard</h3>${rows.length?`<div class="tbl"><table><thead><tr><th>Rep</th><th>Team</th><th class="num">Sales</th><th class="num">Installs</th><th class="num">Pending</th><th class="num">Install rate</th></tr></thead><tbody>${rows.map(({r,s:x})=>`<tr><td><div class="who"><span class="av">${esc(initials(r.name))}</span>${esc(r.name)}</div></td><td>${esc(r.team)||"—"}</td><td class="num">${x.sold}</td><td class="num">${x.inst}</td><td class="num">${x.pend}</td><td class="num">${rate(x)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No sales in this period.</div>`}</div>`}
 function vInc(){
   const l=[...D.incentives].sort((a,b)=>(b.end||"").localeCompare(a.end||""));const t=today();
   const met={installs:"fiber installs",sales:"sales",lines:"phone lines"};
@@ -870,7 +902,7 @@ function vSales(R){
    <select id="sprov" data-f="s.prov" aria-label="Provider"><option value="">All providers</option>${provs.map(p=>`<option ${SF.prov===p?"selected":""}>${esc(p)}</option>`).join("")}</select>
    <select id="stype" data-f="s.type" aria-label="Type">${opts([["all","Fiber + phone"],["fiber","Fiber"],["phone","Phone orders"]],SF.type)}</select>
    ${SF.view==="list"?`<select id="sstat" data-f="s.status" aria-label="Status">${opts([["all","Any status"],["pending","Pending"],["done","Installed / activated"],["cancelled","Cancelled"]],SF.status)}</select>`:""}
-   ${canEdit?`<button class="btn btn-ink btn-sm" data-add="sales" style="margin-left:auto">+ New sale</button>`:""}</div>`;
+   ${canEdit?`<button class="btn btn-ink btn-sm" data-add="sales" style="margin-left:auto">+ New sale</button>`:isMgr()?`<button class="btn btn-ink btn-sm" type="button" data-msale="1" style="margin-left:auto">+ Add missing sale</button>`:""}</div>`;
   if(SF.view==="board"){const l=salesList(R,true);
     $("#view").innerHTML=roBanner()+tb+`<div class="board">${[["pending","Pending install"],["done","Installed / activated"],["cancelled","Cancelled"]].map(([k,lab])=>{const c=l.filter(s=>s.status===k).sort((a,b)=>(b.date||"").localeCompare(a.date||""));const v=c.reduce((a,s)=>a+num(s.revenue)*qty(s),0);
       return`<div class="col" data-col="${k}"><div class="col-h">${lab}<small>${c.length} · ${money(v)}</small></div>${c.map(s=>`<div class="dc" draggable="${canEdit}" data-edit="sales" data-id="${s.id}" tabindex="0" role="button"><b>${esc(s.customer)||esc(s.product)}</b><div class="r"><span>${esc(s.provider)} · ${esc(s.product)}${qty(s)>1?" ×"+qty(s):""}</span><span>${money(num(s.revenue)*qty(s))}</span></div><div class="r"><span>${esc(repName(s.repId))}</span><span>${fmtD(k==="done"?doneDate(s):s.date)}</span></div></div>`).join("")||'<p class="sub" style="margin:4px">Drag a card here</p>'}</div>`}).join("")}</div><p class="sub">Drag a card between columns to change its status. Pending shows every open install, any date.</p>`;return}
@@ -950,13 +982,13 @@ function vPayouts(){
   const rows=payRows(),tw=today(),nf=ymd(new Date(pd(tw).getTime()+6*864e5)),mm=me();
   const W=new Map();rows.forEach(x=>{const w=W.get(x.wk)||{wk:x.wk,n:0,val:0,own:0,ov:0,mine:0};w.n+=x.q;w.val+=x.val;w.own+=x.own;w.ov+=x.ov;w.mine+=x.mine;W.set(x.wk,w)});
   const EX={};D.expenses.forEach(e=>{const k=expDay(e);EX[k]=(EX[k]||0)+num(e.amount);if(!W.has(k))W.set(k,{wk:k,n:0,val:0,own:0,ov:0,mine:0})});
-  W.forEach(w=>{w.exp=EX[w.wk]||0;w.net=w.mine-w.exp});
+  W.forEach(w=>{if(isMgr())w.mine=w.val;w.exp=EX[w.wk]||0;w.net=w.mine-w.exp});
   const weeks=[...W.values()].sort((a,b)=>b.wk.localeCompare(a.wk));
   const st=w=>w.wk<=tw?["Paid","p-done"]:w.wk<=nf?["This Friday","p-you"]:["Upcoming","p-pend"];
   const sum=(f,k)=>weeks.filter(f).reduce((a,w)=>a+w[k],0),all=()=>true;
   const paid=sum(w=>w.wk<=tw,"mine"),sched=sum(w=>w.wk>tw,"mine");
   const pend=D.sales.filter(s=>s.status==="pending");
-  const pendMine=pend.reduce((a,s)=>a+(mm&&s.repId===mm.id?num(s.revenue):((s.ovr&&mm&&s.ovr[mm.id])||0))*qty(s),0);
+  const pendMine=pend.reduce((a,s)=>a+(isMgr()?num(s.revenue):mm&&s.repId===mm.id?num(s.revenue):((s.ovr&&mm&&s.ovr[mm.id])||0))*qty(s),0);
   const nextW=weeks.filter(w=>w.wk>tw).sort((a,b)=>a.wk.localeCompare(b.wk))[0];
   const sel=payWk&&W.has(payWk)?payWk:"",scope=sel?rows.filter(x=>x.wk===sel):rows;
   const per={},gp=k=>per[k]||(per[k]={n:0,val:0,ov:0,rp:0});scope.forEach(x=>{const p=gp(x.s.repId);p.n+=x.q;p.val+=x.val;p.ov+=x.ov;p.rp+=num(x.s.repPay)*x.q;for(const a in (x.s.ovr||{}))if(!(mm&&a===mm.id))gp(a).rp+=x.s.ovr[a]*x.q});
@@ -967,9 +999,9 @@ function vPayouts(){
    <div class="kt hero"><div class="l">Next payout</div><div class="v">${money(nextW?nextW.mine:0)}</div><span class="d">${nextW?wkLabel(nextW.wk):"Nothing scheduled"}</span></div>
    <div class="kt"><div class="l">Paid to date</div><div class="v">${money(paid)}</div><span class="d">Paydays through today</span></div>
    <div class="kt"><div class="l">Scheduled</div><div class="v">${money(sched)}</div><span class="d">Installed, paying on an upcoming Friday</span></div>
-   <div class="kt"><div class="l">In the pipeline</div><div class="v">${money(pendMine)}</div><span class="d">Your pay once ${pend.length} pending sales install</span></div></div>
+   <div class="kt"><div class="l">In the pipeline</div><div class="v">${money(pendMine)}</div><span class="d">${isMgr()?"League payout once":"Your pay once"} ${pend.length} pending sales install</span></div></div>
   <div class="panel"><div class="ph"><h3>Payouts by week</h3><span class="sub" style="margin:0">Each Friday pays installs from the Mon–Sun week two weeks earlier · team values at your pay scale</span></div>
-  ${weeks.length?`<div class="wk-cards">${weeks.map(w=>{const [l,c]=st(w),rv=(D.reviews||[]).find(x=>x.id===w.wk);return`<button type="button" class="wk-c ${sel===w.wk?"on":""}" data-pw="${sel===w.wk?"":w.wk}"><span><b>Fri ${fmtD(w.wk)}</b><small>${w.n} installs · your pay ${money(w.mine)}${w.exp?" · −"+money(w.exp)+" exp":""}</small><i><span class="pill ${c}">${l}</span>${rv?` <span class="pill ${rv.status==="flagged"?"p-cx":"p-done"}">${rv.status==="flagged"?"Flagged":"✓ Reviewed"}</span>`:""}</i></span><span class="wk-n"><b>${money(w.net)}</b><small>net</small></span></button>`}).join("")}</div><div class="tbl wk-tbl"><table><thead><tr><th>Payday</th><th>Status</th><th class="num">Installs</th><th class="num">Quota total</th><th class="num">Your sales</th><th class="num">Overrides</th><th class="num">Your pay</th><th class="num">Expenses</th><th class="num">Net</th></tr></thead><tbody>
+  ${weeks.length?`<div class="wk-cards">${weeks.map(w=>{const [l,c]=st(w),rv=(D.reviews||[]).find(x=>x.id===w.wk);return`<button type="button" class="wk-c ${sel===w.wk?"on":""}" data-pw="${sel===w.wk?"":w.wk}"><span><b>Fri ${fmtD(w.wk)}</b><small>${w.n} installs · ${isMgr()?"payout":"your pay"} ${money(w.mine)}${w.exp?" · −"+money(w.exp)+" exp":""}</small><i><span class="pill ${c}">${l}</span>${rv?` <span class="pill ${rv.status==="flagged"?"p-cx":"p-done"}">${rv.status==="flagged"?"Flagged":"✓ Reviewed"}</span>`:""}</i></span><span class="wk-n"><b>${money(w.net)}</b><small>net</small></span></button>`}).join("")}</div><div class="tbl wk-tbl"><table><thead><tr><th>Payday</th><th>Status</th><th class="num">Installs</th><th class="num">Quota total</th><th class="num">Your sales</th><th class="num">Overrides</th><th class="num">Your pay</th><th class="num">Expenses</th><th class="num">Net</th></tr></thead><tbody>
   ${weeks.map(w=>{const [l,c]=st(w);return`<tr class="click" data-pw="${w.wk}"${sel===w.wk?' style="outline:2px solid var(--green);outline-offset:-2px"':""}><td><b>${wkLabel(w.wk)}</b></td><td><span class="pill ${c}">${l}</span>${(()=>{const rv=(D.reviews||[]).find(x=>x.id===w.wk);return rv?` <span class="pill ${rv.status==="flagged"?"p-cx":"p-done"}" title="${esc(rv.note||"")}">${rv.status==="flagged"?"Flagged":"✓ Reviewed"}</span>`:""})()}</td><td class="num">${w.n}</td><td class="num">${money(w.val)}</td><td class="num">${money(w.own)}</td><td class="num">${money(w.ov)}</td><td class="num">${money(w.mine)}</td><td class="num">${w.exp?"−"+money(w.exp):"—"}</td><td class="num"><b>${money(w.net)}</b></td></tr>`}).join("")}
   </tbody><tfoot><tr><td colspan="2"><b>All weeks</b></td><td class="num">${sum(all,"n")}</td><td class="num">${money(sum(all,"val"))}</td><td class="num">${money(sum(all,"own"))}</td><td class="num">${money(sum(all,"ov"))}</td><td class="num">${money(sum(all,"mine"))}</td><td class="num">${sum(all,"exp")?"−"+money(sum(all,"exp")):"—"}</td><td class="num"><b>${money(sum(all,"net"))}</b></td></tr></tfoot></table></div>`:`<div class="empty"><b>No installs yet</b>Payouts appear here once sales install.</div>`}</div>
   <div class="panel"><div class="ph"><h3>Per rep ${sel?"· "+wkLabel(sel):"· all weeks"}</h3>${sel?`<button class="btn btn-out btn-sm" type="button" data-pw="">Show all weeks</button>`:'<span class="sub" style="margin:0">Click a week above to see just that payout</span>'}</div>
@@ -991,8 +1023,8 @@ function stmtData(k){const rows=payRows().filter(x=>x.wk===k).sort((a,b)=>a.pd.l
 const yr=s=>{const d=pd(s);return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"})};
 function stmtPanel(k){const S=stmtData(k),mm=me();
   const ln=(l,v,b,neg)=>`<tr><td>${b?"<b>"+l+"</b>":l}</td><td class="num">${b?"<b>":""}${neg&&v?"−":""}${money(v)}${b?"</b>":""}</td></tr>`;
-  return`<div class="panel"><div class="ph"><h3>Payout statement · ${yr(k)}</h3><div class="toolbar">${canEdit||isMgr()?`<button class="btn btn-out btn-sm" type="button" data-addexp="${k}">+ Add expense</button>`:""}<button class="btn btn-lime btn-sm" type="button" data-stmt="html">Download statement</button><button class="btn btn-out btn-sm" type="button" data-stmt="csv">CSV</button></div></div>
-  <div class="dg"><div class="s5"><div class="tbl"><table><tbody>${ln("Quota total ("+S.n+" installs at your scale)",S.tv)}${ln("Your personal installs",S.own)}${ln("Your overrides",S.ov)}${ln("Your pay",S.mine,1)}${ln("Expenses",S.et,0,1)}${ln("Net after expenses",S.net,1)}</tbody></table></div></div>
+  return`<div class="panel"><div class="ph"><h3>Payout statement · ${yr(k)}</h3><div class="toolbar">${canEdit||isMgr()?`<button class="btn btn-out btn-sm" type="button" data-addexp="${k}">+ Add expense</button>`:""}${isMgr()?"":`<button class="btn btn-lime btn-sm" type="button" data-stmt="html">Download statement</button><button class="btn btn-out btn-sm" type="button" data-stmt="csv">CSV</button>`}</div></div>
+  <div class="dg"><div class="s5"><div class="tbl"><table><tbody>${isMgr()?ln("League payout ("+S.n+" installs)",S.tv,1)+ln("Expenses",S.et,0,1)+ln("Net after expenses",S.tv-S.et,1):ln("Quota total ("+S.n+" installs at your scale)",S.tv)+ln("Your personal installs",S.own)+ln("Your overrides",S.ov)+ln("Your pay",S.mine,1)+ln("Expenses",S.et,0,1)+ln("Net after expenses",S.net,1)}</tbody></table></div></div>
   <div class="s7"><h3 class="dh" style="margin-top:0">Expenses on this payout <span class="sub">${S.ex.length}</span></h3>${S.ex.length?`<div class="tbl"><table><tbody>${S.ex.map(e=>`<tr class="click" data-edit="expenses" data-id="${e.id}"><td>${fmtD(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.note)||"—"}</td><td class="num">${money(num(e.amount))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="sub" style="margin:0">None yet. Add travel, rentals, housing or anything else that comes out of this payout.</p>`}</div></div>
   ${window.QHQ?reviewBox(k):""}
   <p class="sub" style="margin:0">The download is a one-page statement you can send to your manager or save as a PDF. It lists every install, its order number and dates, and the expenses taken out.</p></div>`}
@@ -1278,6 +1310,16 @@ const F=(id,label,inner,cls,hint)=>`<div class="fld ${cls||""}"><label for="f_${
 const inp=(id,v,type,extra)=>`<input id="f_${id}" name="${id}" type="${type||"text"}" value="${esc(v??"")}" ${extra||""}>`;
 
 const FORMS={
+ msale:{t:"Missing sale",body:s=>`<div class="fld full"><p class="sub" style="margin:0">For orders that went in under someone else's login and aren't in Quota. Aidan approves it before it counts.</p></div>
+  ${F("customer","Customer",inp("customer",s.customer,"text",'required'),"full")}
+  ${F("repId","Rep who sold it",`<select id="f_repId" name="repId" required><option value="">Pick a rep</option>${D.reps.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select>`)}
+  ${F("orderNo","Order number",inp("orderNo",s.orderNo,"text",'required placeholder="NC1100…"'),"","From the ISP confirmation")}
+  ${F("provider","ISP",`<select id="f_provider" name="provider" required>${opts(["Brightspeed","Kinetic","Frontier","AT&T","Verizon","Quantum","BluePeak","Fidium","Wire3","Ting","Ripple","Point Broadband"],s.provider||"Brightspeed")}</select>`)}
+  ${F("product","Plan",inp("product",s.product,"text",'required placeholder="2 Gig" list="planList"')+'<datalist id="planList"><option>500 Mbps<option>1 Gig<option>2 Gig<option>5 Gig<option>8 Gig</datalist>')}
+  ${F("date","Sale date",inp("date",s.date||today(),"date",'required'))}
+  ${F("reqStatus","Status now",`<select id="f_reqStatus" name="reqStatus">${opts([["pending","Pending install"],["done","Installed"],["cancelled","Cancelled"]],s.reqStatus||"pending")}</select>`)}
+  ${F("dueDate","Scheduled install",inp("dueDate",s.dueDate,"date"))}${F("installDate","Installed on",inp("installDate",s.installDate,"date"),"","Only if it's installed")}
+  ${F("notes","Note for Aidan",inp("notes",s.notes,"text",'placeholder="Submitted under Jake\'s login on Nov 20"'),"full")}`,sel:s=>({repId:s.repId||""})},
  partners:{t:"Partner",body:p=>`${F("name","Name",inp("name",p.name,"text",'required placeholder="The League (VTRS)"'),"full")}
   ${F("type","Type",`<select id="f_type" name="type">${opts(PTYPES,p.type||PTYPES[0])}</select>`,"","Master dealer: you sell under their carrier contracts. ISP direct: your own contract with the ISP. Marketing company: another D2D org you place teams with.")}
   ${F("status","Status",`<select id="f_status" name="status">${opts(["Active","Talking","Paused"],p.status||"Active")}</select>`)}
@@ -1387,9 +1429,10 @@ function saleHook(form,isNew){
 }
 
 function openForm(col,id,preset){
-  if(!canEdit&&!(isMgr()&&col==="expenses")){toast(isMgr()?"Managers can add expenses only":"You have view access only");return}
-  if(isMgr()&&id){const ex=D.expenses.find(x=>x.id===id);if(ex&&window.QHQ.me&&ex.by!==window.QHQ.me.email){toast("Only the person who added this expense can change it");return}}
-  const spec=FORMS[col],rec=id?(D[col].find(x=>x.id===id)||{}):(preset||{}),isNew=!id;
+  if(isMgr()&&col==="sales"&&id){const q=(D.reviewQ||[]).find(x=>x.id===id);if(q&&q.by===(window.QHQ.me||{}).email){col="msale";preset=q}else{toast("Sales are changed by Aidan. Use + Add missing sale for orders that aren't here.");return}}
+  if(!canEdit&&!(isMgr()&&(col==="expenses"||col==="msale"))){toast(isMgr()?"Managers can add expenses and submit missing sales":"You have view access only");return}
+  if(isMgr()&&id&&col==="expenses"){const ex=(D.expAll||D.expenses).find(x=>x.id===id);if(ex&&ex.approval==="approved"){toast("Aidan already approved this expense. Ask him to change it.");return}if(ex&&window.QHQ.me&&ex.by!==window.QHQ.me.email){toast("Only the person who added this expense can change it");return}}
+  const spec=FORMS[col],rec=col==="msale"?(preset||{}):id?((col==="expenses"&&D.expAll?D.expAll:D[col]).find(x=>x.id===id)||{}):(preset||{}),isNew=col==="msale"?!preset:!id;const dcol=col==="msale"?"sales":col;if(col==="msale"&&preset)id=preset.id;
   $("#sheetRoot").innerHTML=`<div class="sheet-back" id="sb"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"><div class="sheet-h"><h2 id="sh">${isNew?"New":"Edit"} ${spec.t.toLowerCase()}</h2><button class="x" type="button" id="sx" aria-label="Close">×</button></div>
   <form class="f" id="ff" novalidate>${spec.body(rec)}<div class="acts">${isNew||rec.src==="league"?"":`<button type="button" class="btn btn-bad sp" id="del">Delete</button>`}<button type="button" class="btn btn-out" id="cancel">Cancel</button><button class="btn btn-lime" type="submit">${isNew?"Save":"Save changes"}</button></div></form></div></div>`;
   const form=$("#ff");const sel=spec.sel?spec.sel(rec):{};for(const k in sel)if(form.elements[k])form.elements[k].value=sel[k];
@@ -1402,7 +1445,7 @@ function openForm(col,id,preset){
   const first=form.querySelector("input:not([type=checkbox]),select");if(first)first.focus();
   let armed=false;
   if($("#del"))$("#del").onclick=async()=>{if(!armed){armed=true;$("#del").textContent="Tap again to delete";return}
-    try{await db.collection(col).doc(id).delete();close();toast("Deleted")}catch(e){toast(errMsg(e))}};
+    try{await db.collection(dcol).doc(id).delete();close();toast("Deleted")}catch(e){toast(errMsg(e))}};
   form.onsubmit=async e=>{e.preventDefault();
     const bad=[...form.querySelectorAll("[required]")].find(x=>!String(x.value).trim());if(bad){bad.focus();toast("Fill in "+(form.querySelector(`label[for="${bad.id}"]`)||{}).textContent);return}
     const data={};[...form.elements].forEach(el=>{if(!el.name)return;data[el.name]=el.type==="checkbox"?el.checked:el.value.trim()});
@@ -1413,8 +1456,9 @@ function openForm(col,id,preset){
     data.updatedAt=new Date().toISOString();
     try{
       if(col==="reps"&&data.me){for(const r of D.reps)if(r.me&&r.id!==id)await db.collection("reps").doc(r.id).update({me:false})}
+      if(col==="msale"){if(isNew)await db.collection("sales").add(data);else await db.collection("sales").doc(id).set(data);close();toast("Sent to Aidan for approval");return}
       if(isNew){data.createdAt=data.updatedAt;await db.collection(col).add(data)}else{const body=Object.assign({},rec,data);delete body.id;await db.collection(col).doc(id).set(body)}
-      close();toast(isNew?"Saved":"Updated");
+      close();toast(isNew?(isMgr()&&col==="expenses"?"Sent to Aidan for approval":"Saved"):"Updated");
     }catch(err){toast(errMsg(err))}
   };
 }
@@ -1432,6 +1476,7 @@ document.addEventListener("click",e=>{
   if(!e.target.closest(".search"))$("#gres").hidden=true;
   const pvb=e.target.closest("[data-pv],[data-pvexit]");if(pvb&&pvb.tagName==="BUTTON"){if(pvb.dataset.pvexit){previewRep=null;tab="mine"}else{previewRep=pvb.dataset.pv;tab="r_home"}window.scrollTo(0,0);render();return}
   const arb=e.target.closest("[data-arst],[data-armore]");if(arb){const A=ST.ar;if(arb.dataset.armore)A.n+=40;else{A.st=A.st===arb.dataset.arst?"":arb.dataset.arst;A.n=40}render();return}
+  const rqb=e.target.closest("[data-rq],[data-msale]");if(rqb){if(rqb.dataset.msale)openForm("msale");else rqAct(rqb.dataset.rq==="ok",rqb.dataset.rc,rqb.dataset.id);return}
   const rvb=e.target.closest("[data-review]");
   if(rvb){db.collection("reviews").doc(rvb.dataset.k).set({status:rvb.dataset.review,note:(($("#rvnote")||{}).value||"").trim()}).then(()=>toast(rvb.dataset.review==="ok"?"Marked reviewed":"Flagged for Aidan")).catch(err=>toast(err.message||"Couldn't save"));return}
   const gb=e.target.closest("[data-gtype],[data-gset],[data-gedit]");
@@ -1528,7 +1573,7 @@ renderTabs();
   if(canEdit)db.collection("claims").onSnapshot(sn=>{CLAIMS=sn.docs.map(d=>Object.assign({},d.data(),{id:d.id}));if(loaded>=COLS.length)render()},()=>{});
   try{if(!canEdit&&myUid)db.doc("data/users/"+myUid+"/prefs").get().then(d=>{if(d&&d.exists){MYPREF=d.data()||{};MYGOAL=num(MYPREF.payGoal);if(loaded>=COLS.length)render()}}).catch(()=>{});}catch(e){}
   if(!canEdit&&myUid)db.collection("claims").doc(myUid).get().then(d=>{if(d&&d.exists){CLAIMS=[Object.assign({},d.data(),{id:myUid})];if(loaded>=COLS.length)render()}}).catch(()=>{});
-  COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{RAW[c]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));D[c]=RAW[c];if(c==="sales"||c==="rates"||c==="reps")hydrate();if(first){first=false;loaded++}if(loaded>=COLS.length)render()},err=>{toast("Lost connection to "+c)})});
+  COLS.forEach(c=>{let first=true;db.collection(c).onSnapshot(snap=>{RAW[c]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));D[c]=RAW[c];if(c==="sales"||c==="rates"||c==="reps"){hydrate();D.reviewQ=D.sales.filter(s=>s.status==="review");D.sales=D.sales.filter(s=>s.status!=="review")}if(c==="expenses"){D.expAll=RAW.expenses;D.expenses=RAW.expenses.filter(e=>!e.approval||e.approval==="approved")}if(first){first=false;loaded++}if(loaded>=COLS.length)render()},err=>{toast("Lost connection to "+c)})});
 })();
 })();
 </script>

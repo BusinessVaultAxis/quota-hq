@@ -98,9 +98,15 @@ async function dataFor(u) {
   const pr = (await pool.query(`select data from prefs where user_id=$1`, [u.id])).rows[0];
   if (u.role === "admin") { const rg = {}; (await pool.query(`select u.rep_id,p.data from prefs p join users u on u.id=p.user_id where u.rep_id is not null and u.role='rep'`)).rows.forEach(r => { rg[r.rep_id] = r.data }); D._repGoals = rg }
   if (u.role === "admin") return Object.assign(D, { _me: { id: "u" + u.id, email: u.email, role: "admin", prefs: pr ? pr.data : {} } });
-  if (u.role === "manager") return Object.assign(D, { _repGoals: null, _me: { id: "u" + u.id, email: u.email, role: "manager", prefs: {} } });
+  if (u.role === "manager") {
+    // manager: team production, the owner's payouts and expenses. No rep pay, scales, partners or internal setup.
+    const top = D.reps.find(r => r.me) || {}, sales = hydrate(D);
+    const reps = D.reps.map(r => ({ id: r.id, name: r.name, managerId: r.managerId, team: r.team, role: r.role, status: r.status, me: !!r.me, joined: r.joined }));
+    const out = sales.map(s => { const o = Object.assign({}, s); delete o.repPay; o.ovr = top.id && s.ovr[top.id] ? { [top.id]: s.ovr[top.id] } : {}; return o });
+    return { reps, sales: out, rates: [], expenses: D.expenses, incentives: D.incentives, goals: [], territories: D.territories, partners: [], crews: [], reviews: D.reviews, _pre: true, _repGoals: null, _me: { id: "u" + u.id, email: u.email, role: "manager", prefs: {} } };
+  }
   // rep: only what a rep should see
-  const me = u.rep_id, sales = hydrate(D), now = new Date(), ms = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const me = u.rep_id, sales = hydrate(D).filter(s => s.status !== "review"), now = new Date(), ms = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const kids = {}; D.reps.forEach(r => { (kids[r.managerId] = kids[r.managerId] || []).push(r.id) });
   const down = new Set(); (function walk(id) { (kids[id] || []).forEach(k => { if (!down.has(k)) { down.add(k); walk(k) } }) })(me);
   const teamMonthRev = sales.filter(s => s.status === "done" && (s.installDate || s.date || "").startsWith(ms)).reduce((a, s) => a + s.revenue * qty(s), 0);
@@ -188,18 +194,35 @@ const server = http.createServer(async (req, res) => {
 
     // manager: read everything, add expenses and mark payouts reviewed
     if (u.role === "manager") {
-      const mm = p.match(/^\/api\/doc\/(expenses|reviews)(?:\/([^/]+))?$/);
-      if (!mm) return send(res, 403, { error: "Managers can add expenses and review payouts only." });
+      const mm = p.match(/^\/api\/doc\/(expenses|reviews|sales)(?:\/([^/]+))?$/);
+      if (!mm) return send(res, 403, { error: "Managers can add expenses, submit missing sales and review payouts only." });
       const col = mm[1], id = mm[2] ? decodeURIComponent(mm[2]) : crypto.randomBytes(10).toString("hex"); if (!validId(id)) return send(res, 400, { error: "bad id" });
       const cur = (await pool.query(`select data from docs where col=$1 and id=$2`, [col, id])).rows[0];
       if (col === "expenses" && cur && cur.data.byUser !== u.id) return send(res, 403, { error: "You can only change expenses you added." });
-      if (m === "DELETE") { await pool.query(`delete from docs where col=$1 and id=$2`, [col, id]); return send(res, 200, { ok: true }) }
+      if (col === "expenses" && cur && cur.data.approval === "approved") return send(res, 403, { error: "Aidan already approved this expense. Ask him to change it." });
+      if (col === "sales") {
+        if (cur && (cur.data.byUser !== u.id || cur.data.status !== "review")) return send(res, 403, { error: cur.data.byUser === u.id ? "Aidan already reviewed this sale. Ask him to change it." : "That order is already in Quota." });
+        if (m === "DELETE") { await pool.query(`delete from docs where col='sales' and id=$1`, [id]); return send(res, 200, { ok: true }) }
+        const b = await body(req), ord = String(b.orderNo || "").trim().toUpperCase();
+        if (String(b.customer || "").trim().length < 2) return send(res, 400, { error: "Add the customer's name." });
+        if (!(await pool.query(`select 1 from docs where col='reps' and id=$1`, [String(b.repId || "")])).rows[0]) return send(res, 400, { error: "Pick the rep who made the sale." });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) return send(res, 400, { error: "Add the sale date." });
+        if (!b.provider || !b.product) return send(res, 400, { error: "Pick the ISP and plan." });
+        if (ord.length < 5) return send(res, 400, { error: "Add the order number from the ISP confirmation." });
+        const dup = (await pool.query(`select id,data->>'status' st from docs where col='sales' and id<>$2 and (upper(id)=$1 or upper(data->>'orderNo')=$1 or (lower(data->>'customer')=lower($3) and data->>'date'=$4))`, [ord, id, String(b.customer).trim(), b.date])).rows[0];
+        if (dup) return send(res, 409, { error: `Already in Quota (${dup.id}, ${dup.st}). No need to add it.` });
+        const rec = { customer: String(b.customer).trim(), repId: b.repId, provider: b.provider, product: b.product, type: "fiber", qty: 1, date: b.date, dueDate: b.dueDate || "", installDate: b.installDate || "", reqStatus: ["pending", "done", "cancelled"].includes(b.reqStatus) ? b.reqStatus : "pending", orderNo: ord, notes: String(b.notes || "").slice(0, 500), status: "review", byUser: u.id, by: u.email, submittedAt: new Date().toISOString() };
+        const nid = cur ? id : (validId(ord) && !(await pool.query(`select 1 from docs where col='sales' and id=$1`, [ord])).rows[0] ? ord : id);
+        await pool.query(`insert into docs(col,id,data) values('sales',$1,$2) on conflict(col,id) do update set data=$2,updated=now()`, [nid, JSON.stringify(rec)]);
+        return send(res, 200, { ok: true, id: nid });
+      }
+      if (m === "DELETE") { if (col !== "expenses") return send(res, 403, { error: "Not allowed." }); await pool.query(`delete from docs where col=$1 and id=$2`, [col, id]); return send(res, 200, { ok: true }) }
       const b = await body(req); delete b.id;
       if (col === "expenses") {
         if (!EXP_CATS.includes(b.category)) return send(res, 400, { error: "Pick a category." });
         if (!(num(b.amount) > 0)) return send(res, 400, { error: "Add the amount." });
         if (String(b.note || "").trim().length < 3) return send(res, 400, { error: "Say what the expense was for." });
-        Object.assign(b, { byUser: u.id, by: u.email });
+        Object.assign(b, { byUser: u.id, by: u.email, approval: "submitted" });
       } else Object.assign(b, { by: u.email, at: new Date().toISOString() });
       const data = m === "PATCH" && cur ? Object.assign({}, cur.data, b) : b;
       await pool.query(`insert into docs(col,id,data) values($1,$2,$3) on conflict(col,id) do update set data=$3,updated=now()`, [col, id, JSON.stringify(data)]);
