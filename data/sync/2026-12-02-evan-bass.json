@@ -1,0 +1,6 @@
+[
+ {"col":"sales","id":"NC1100262002","patch":{"provider":"Brightspeed","product":"2 Gig","dueDate":"2026-11-02","notes":"BASS confirmation shows Brightspeed 2 Gig (League submission said Frontier). Install was scheduled Nov 2; no install posted in The League as of Dec 1. Confirm with Evan."}},
+ {"col":"sales","id":"NC1100262747","set":{"customer":"Stephanie Lambert","repId":"evan","provider":"Brightspeed","product":"2 Gig","type":"fiber","status":"pending","date":"2026-10-17","dueDate":"2026-10-22","qty":1,"notes":"From BASS order confirmation (Vass, NC; install scheduled Oct 22). Not in The League orders; confirm install with Evan."}},
+ {"col":"sales","id":"NC1100267763","patch":{"dueDate":"2026-11-09","notes":"Install was scheduled Nov 9; no install or cancel posted in The League as of Dec 1. Confirm with Evan."}},
+ {"col":"sales","id":"NC1100265576","patch":{"dueDate":"2026-10-27","notes":"Install was scheduled Oct 27; no install or cancel posted in The League as of Dec 1. Confirm with Evan."}}
+]
