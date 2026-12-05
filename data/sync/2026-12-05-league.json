@@ -1,0 +1,6 @@
+[
+ {"col":"sales","id":"NC1100267763","patch":{"status":"cancelled","notes":"Cancelled in The League Dec 1"}},
+ {"col":"reps","id":"bryan","set":{"name":"Bryan Cannon","team":"Team Quota","managerId":"","status":"Onboarding","joined":"2026-11-25","notes":"Joined TEAM QUOTA // in The League Nov 25. Set upline and pay scale."}},
+ {"col":"reps","id":"doug","set":{"name":"Doug Holter","team":"Team Quota","managerId":"","status":"Onboarding","joined":"2026-11-25","notes":"Joined TEAM QUOTA // in The League Nov 25. Set upline and pay scale."}},
+ {"col":"reps","id":"felix","set":{"name":"Felix Klempert","team":"Team Quota","managerId":"","status":"Onboarding","joined":"2026-11-25","notes":"Joined TEAM QUOTA // in The League Nov 25. Set upline and pay scale."}}
+]
